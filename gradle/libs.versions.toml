@@ -1,0 +1,46 @@
+[versions]
+minecraft = "26.3"
+
+lombok = "1.18.42"
+lombok-plugin = "9.2.0"
+shadow = "9.1.0"
+run-paper = "3.0.2"
+paperweight = "2.0.0-beta.21"
+
+paper-api = "26.3.build.+"
+inject = "2.0.1"
+commandflow = "0.8.0"
+invui = "2.5.1"
+hx-config = "2.0.0"
+hibiscus-commons = "0.9.3"
+junit = "5.11.4"
+
+[plugins]
+lombok = { id = "io.freefair.lombok", version.ref = "lombok-plugin" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
+paperweight = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight" }
+
+[libraries]
+# Paper
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+
+# Inject
+inject = { module = "team.unnamed:inject", version.ref = "inject" }
+
+# Command-Flow
+commandflow-bukkit-commandmap = { module = "team.unnamed:commandflow-bukkit-commandmap", version.ref = "commandflow" }
+
+# InvUI
+invui = { module = "xyz.xenondevs.invui:invui", version.ref = "invui" }
+
+# hx-config
+hx-config-yaml = { module = "team.hypox.hx-config:yaml", version.ref = "hx-config" }
+
+# HibiscusCommons
+hibiscus-commons = { module = "me.lojosho:HibiscusCommons", version.ref = "hibiscus-commons" }
+
+# Testing
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }

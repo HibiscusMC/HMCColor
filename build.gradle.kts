@@ -1,70 +1,125 @@
 plugins {
-    id("com.gradleup.shadow") version "8.3.5"
-    id ("org.jetbrains.kotlin.jvm") version "2.2.0"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.0"
+    id("java")
+    alias(libs.plugins.lombok)
+    alias(libs.plugins.shadow)
+    alias(libs.plugins.run.paper)
+    alias(libs.plugins.paperweight)
 }
 
-val pluginVersion: String by project
-val idofrontVersion: String by project
-group = "com.hibiscusmc"
-version = pluginVersion
+group = "com.hibiscusmc.hmccolor"
+version = "3.0.0"
+
+val serverVersion = libs.versions.minecraft.get()
+val serverSnapshot = "build.+"
 
 repositories {
-    mavenCentral()
-    gradlePluginPortal()
+    maven("https://repo.hibiscusmc.com/releases/")
+    maven("https://repo.hypox.studio/releases/")
+
     maven("https://repo.papermc.io/repository/maven-public/")
-    maven("https://mvn.lumine.io/repository/maven-public/") { metadataSources { artifact() } }// MythicMobs
-    maven("https://jitpack.io")
-    maven("https://repo.nexomc.com/releases")
-    maven("https://repo.mineinabyss.com/releases")
-    maven("https://repo.mineinabyss.com/snapshots")
-    maven("https://repo.triumphteam.dev/snapshots")
-    mavenLocal()
+    maven("https://repo.xenondevs.xyz/releases")
+
+    mavenCentral()
 }
 
 dependencies {
-    compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.2.0")
-    compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    compileOnly("com.charleskorn.kaml:kaml:0.85.0")
+    // PaperMC
+    paperweight.paperDevBundle("$serverVersion.$serverSnapshot")
 
-    compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
-    compileOnly("com.nexomc:nexo:1.8.0")
-    compileOnly("com.github.LoneDev6:api-itemsadder:3.4.1e")
-    compileOnly("io.lumine:Mythic-Dist:5.9.5")
-    compileOnly("io.lumine:MythicCrucible:2.2.0-SNAPSHOT")
-    compileOnly("com.mineinabyss:geary-papermc:0.32.6")
+    // Inject
+    implementation(libs.inject)
+    // Command-Flow
+    implementation(libs.commandflow.bukkit.commandmap) {
+        exclude("net.kyori")
+    }
 
-    compileOnly("com.mineinabyss:idofront-di:$idofrontVersion")
-    compileOnly("com.mineinabyss:idofront-config:$idofrontVersion")
-    compileOnly("com.mineinabyss:idofront-util:$idofrontVersion")
-    compileOnly("com.mineinabyss:idofront-serializers:$idofrontVersion")
+    // InvUI
+    implementation(libs.invui)
 
-    implementation("dev.triumphteam:triumph-gui:3.2.0-SNAPSHOT") { exclude("net.kyori") }
+    // hx-config
+    implementation(libs.hx.config.yaml)
+
+    // HibiscusCommons
+    compileOnly(libs.hibiscus.commons)
+
+    // Testing
+    testImplementation(libs.paper.api)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-kotlin {
-    jvmToolchain(21)
-    compilerOptions {
-        freeCompilerArgs.addAll(
-            "-opt-in=kotlinx.serialization.ExperimentalSerializationApi",
-            "-opt-in=kotlin.ExperimentalUnsignedTypes",
-            "-Xcontext-receivers"
-        )
+lombok {
+    version = libs.versions.lombok.asProvider()
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
+
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 tasks {
-
-    shadowJar {
-        filesMatching(arrayOf("paper-plugin.yml").asIterable()) {
-            expand(mapOf("version" to pluginVersion))
-        }
-        relocate("dev.triumphteam.gui", "com.hibiscusmc.hmccolor.shaded.gui")
-        relocate("org.spongepowered.configurate", "com.hibiscusmc.hmccolor.shaded.configurate")
-        relocate("org.bstats", "com.hibiscusmc.hmccolor.shaded.bstats")
-
-        archiveFileName.set("HMCColor-$pluginVersion.jar")
+    jar {
+        enabled = false
     }
 
-    build.get().dependsOn(shadowJar)
+    shadowJar {
+        archiveBaseName.set(project.name)
+        archiveVersion.set(version(project.version.toString()))
+        archiveClassifier.set("")
+
+        val main = "${rootProject.group}.libs"
+
+        relocate("xyz.xenondevs.invui", "$main.invui")
+        relocate("team.unnamed.inject", "$main.inject")
+        relocate("team.unnamed.commandflow", "$main.commandflow")
+        relocate("team.hypox.config", "$main.config")
+
+        exclude("org/jetbrains/**", "org/intellij/**", "org/jspecify/**", "colors.bin", "META-INF/*.kotlin_module")
+    }
+
+    build {
+        dependsOn(shadowJar)
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+
+    runServer {
+        downloadPlugins {
+            url("https://repo.hibiscusmc.com/releases/me/lojosho/HibiscusCommons/${libs.versions.hibiscus.commons.get()}/HibiscusCommons-${libs.versions.hibiscus.commons.get()}.jar")
+        }
+
+        minecraftVersion(serverVersion)
+    }
+
+    processResources {
+        filteringCharset = "UTF-8"
+
+        filesMatching("paper-plugin.yml") {
+            expand(
+                "project" to project,
+                "serverVersion" to serverVersion
+            )
+        }
+    }
+}
+
+// dev builds carry the commit, RELEASE=1 builds the plain version
+fun version(ver: String): Provider<String> {
+    if ((System.getenv("RELEASE") ?: "").isNotEmpty()) {
+        return provider { ver }
+    }
+
+    val commit = providers.exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }
+
+    return commit.map { "$ver.dev.$it" }
 }

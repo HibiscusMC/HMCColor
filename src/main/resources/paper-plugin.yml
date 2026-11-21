@@ -1,22 +1,14 @@
 name: HMCColor
-version: "${version}"
-main: com.hibiscusmc.hmccolor.HMCColor
-loader: com.hibiscusmc.hmccolor.HMCColorPluginLoader
-bootstrapper: com.hibiscusmc.hmccolor.HMCColorBootstrap
-api-version: "1.21"
+version: "${project.version}"
+api-version: "${serverVersion}"
+description: "Dye menu for items and cosmetics."
 authors: [ boy0000 ]
+
+main: com.hibiscusmc.hmccolor.HMCColor
 
 dependencies:
   server:
-    Nexo:
-      required: false
-      join-classpath: true
-    ItemsAdder:
-      required: false
-      join-classpath: true
-    MythicCrucible:
-      required: false
-      join-classpath: true
-    Geary:
+    HibiscusCommons:
+      load: OMIT
       required: false
       join-classpath: true
