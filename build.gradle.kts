@@ -17,6 +17,11 @@ repositories {
     maven("https://repo.hypox.studio/releases/")
 
     maven("https://repo.papermc.io/repository/maven-public/")
+    mavenLocal {
+        content {
+            includeGroup("xyz.xenondevs.invui")
+        }
+    }
     maven("https://repo.xenondevs.xyz/releases")
 
     mavenCentral()
